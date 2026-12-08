@@ -1,0 +1,14 @@
+{
+  "_leia": "Copie para configs/<alvo>.json (ignorado pelo git). Variáveis de ambiente CAIDO_HTTPQL, OLLAMA_URL, OLLAMA_MODEL etc. sobrescrevem estes valores.",
+  "program": "Laboratório local — OWASP Juice Shop",
+  "scope_note": "Escopo: somente http://localhost:3000 (instância própria em Docker).",
+  "workdir": "../runs/juice-shop",
+  "httpql": "req.host.cont:\"localhost\" and (req.path.cont:\"/api\" or req.path.cont:\"/rest\")",
+  "api_prefix": "/",
+  "tenant_header": null,
+  "max_rps": 5,
+  "caido_url": "http://127.0.0.1:9090",
+  "caido_mcp_bin": "~/.local/bin/caido-mcp-server",
+  "ollama_url": "http://127.0.0.1:11434",
+  "model": "gemma3:12b"
+}

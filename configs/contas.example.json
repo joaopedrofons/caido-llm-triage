@@ -1,0 +1,8 @@
+{
+  "_leia": "Copie para <workdir>/contas.json. Só IDs das SUAS contas de teste. O validador recusa qualquer número que não esteja aqui, no request original (mesmo campo) ou em 'controles'.",
+  "contas": {
+    "conta1": {"user_id": 101, "groups": [], "admin": false, "ids": {"basket_id": [6], "address_id": [7]}},
+    "conta2": {"user_id": 102, "groups": [], "admin": false, "ids": {"basket_id": [7], "address_id": [8]}}
+  },
+  "controles": [999999999]
+}

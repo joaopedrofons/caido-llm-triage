@@ -1,0 +1,16 @@
+# Saídas e dados de alvo NUNCA vão para o git
+runs/
+configs/*.json
+!configs/example.json
+!configs/contas.example.json
+contas.json
+*.jsonl
+interessantes.txt
+para_claude.txt
+testados.txt
+rate_limit.log
+sessoes/
+evidence/
+__pycache__/
+*.pyc
+.venv/
