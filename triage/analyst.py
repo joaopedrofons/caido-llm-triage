@@ -84,20 +84,39 @@ def load_testados():
 
 
 # ---------------------------------------------------------------- contas / validação
+def kind(name):
+    """Tipo de um campo/segmento: 'basket_id', 'BasketId', 'baskets' e o segmento '/basket/' viram 'basket'."""
+    k = re.sub(r"[^a-z0-9]", "", str(name).lower())
+    k = re.sub(r"ids?$", "", k)
+    return k[:-1] if k.endswith("s") and len(k) > 3 else k
+
+
 def load_contas():
+    """Devolve (contas, permitidos por tipo, tenants). Um ID das suas contas só vale no campo do MESMO tipo:
+    o user_id 27 não libera /products/27 nem /baskets/27, que podem ser de terceiros."""
     if not os.path.exists(CONTAS):
         sys.exit(f"[!] {CONTAS} não existe. Copie configs/contas.example.json para lá e preencha com os IDs "
                  "das SUAS duas contas de teste.")
     with open(CONTAS) as f:
         c = json.load(f)
     CONTROLES.clear(); CONTROLES.update(str(x) for x in c.get("controles", []))
-    allowed, groups = set(CONTROLES), set()
+    allowed, groups = {}, set()
     for conta in c["contas"].values():
-        groups |= {str(g) for g in conta.get("groups", [])}
-        allowed |= {str(conta.get("user_id"))} | {str(g) for g in conta.get("groups", [])}
-        for vals in conta.get("ids", {}).values():
-            allowed |= {str(v) for v in vals}
+        gs = {str(g) for g in conta.get("groups", [])}
+        groups |= gs
+        allowed.setdefault("user", set()).add(str(conta.get("user_id")))
+        allowed.setdefault("group", set()).update(gs)
+        for tipo, vals in conta.get("ids", {}).items():
+            allowed.setdefault(kind(tipo), set()).update(str(v) for v in vals)
     return c, allowed, groups
+
+
+def allowed_for(key, allowed):
+    """IDs das suas contas aceitos neste campo (casamento por sufixo: filter_repo_id → repo)."""
+    k = kind(key)
+    if not k:
+        return set()
+    return set().union(*[v for t, v in allowed.items() if t and (k == t or k.endswith(t))])
 
 
 def owner_of(group, contas):
@@ -108,12 +127,16 @@ def owner_of(group, contas):
 
 
 def keyed_numbers(path, body):
-    """Pares (campo, número). Query/form 'k=v', JSON '"k": v' e segmentos do path por posição.
-    Assim o validador compara campo a campo: o '1' de page=1 não libera grouped_issue_ids=1."""
+    """Pares (campo, número). Query/form 'k=v', JSON '"k": v' e, no path, o segmento anterior ('/basket/6'
+    → ('basket', '6')). Assim o validador compara campo a campo: o '1' de page=1 não libera basket=1."""
     out = set()
     p, _, q = path.partition("?")
-    for i, seg in enumerate(p.split("/")):
-        out |= {(f"path[{i}]", n) for n in NUM_RX.findall(seg)}
+    prev = ""
+    for seg in p.split("/"):                    # número no path herda o nome do segmento anterior
+        nums = NUM_RX.findall(seg)
+        out |= {(prev or "?", n) for n in nums}
+        if seg and not nums:
+            prev = seg
     for src in (q, body or ""):
         for k, v in re.findall(r"([\w.\[\]-]+)=([^&\s]*)", src):
             out |= {(k, n) for n in NUM_RX.findall(v)}
@@ -149,8 +172,10 @@ def validate(test, b, allowed, groups, escrita):
             return f"UUID {u} desconhecido"
     orig = keyed_numbers(UUID_RX.sub("{uuid}", b["path"]), UUID_RX.sub("{uuid}", b["body"] or ""))
     for key, n in keyed_numbers(UUID_RX.sub("{uuid}", path), UUID_RX.sub("{uuid}", body)):
-        if n not in allowed and (key, n) not in orig:
-            return f"{key}={n}: não está em contas.json nem era o valor original desse campo (possível dado de terceiro)"
+        if n in CONTROLES or (key, n) in orig or n in allowed_for(key, allowed):
+            continue
+        return (f"{key}={n}: não é ID de controle, nem um ID seu desse tipo em contas.json, nem o valor original "
+                "desse campo (possível dado de terceiro)")
     return None
 
 
@@ -299,7 +324,7 @@ def ask(prompt):
 
 def show(b, test):
     print("-" * 78)
-    print(f"[{test['nome']}] {b['method']} https://{b['host']}{test['path']}")
+    print(f"[{test['nome']}] {b['method']} {b['host']}{test['path']}")
     print(f"    base: caido_id {b['caido_id']} (cookies/auth da request original)")
     if test.get("tenant"):
         print(f"    {TENANT_HDR}: {test['tenant']}  (original: {b['group']})")

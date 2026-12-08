@@ -77,7 +77,7 @@ RULES = {
                        r"mfa|2fa|verify)|profile|email"),
     "LOGICA": re.compile(r"(?i)/(wallet|billing|invoice|payment|credit|plan|trial|subscription|coupon|benefit|"
                          r"referral|partner|license/|price|quota)|topup"),
-    "IDOR": re.compile(r"(?i)/\d{3,}(/|\?|$| )|[?&\"](\w*_?ids?)[\"']?\s*[=:]\s*\"?\[?\d{3,}"
+    "IDOR": re.compile(r"(?i)/\d+(/|\?|$| )|[?&\"](\w*_?ids?)[\"']?\s*[=:]\s*\"?\[?\d{3,}"
                        r"|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"),
     "BAC": re.compile(r"(?i)^(POST|PUT|PATCH|DELETE) \S*/(create|add|update|set|delete|remove|disable|enable|invite|"
                       r"import|export|revoke|deactivate|grant|assign|link|unlink|save|start|run|sync|archive)"),

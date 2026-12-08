@@ -3,7 +3,7 @@
   "program": "Laboratório local — OWASP Juice Shop",
   "scope_note": "Escopo: somente http://localhost:3000 (instância própria em Docker).",
   "workdir": "../runs/juice-shop",
-  "httpql": "req.host.cont:\"localhost\" and (req.path.cont:\"/api\" or req.path.cont:\"/rest\")",
+  "httpql": "req.host.cont:\"localhost\" and (req.path.cont:\"/api\" or req.path.cont:\"/rest\" or req.path.cont:\"/profile\" or req.path.cont:\"/b2b\")",
   "api_prefix": "/",
   "tenant_header": null,
   "max_rps": 5,

@@ -50,6 +50,12 @@ class Rules(unittest.TestCase):
     def test_idor_por_id_no_path(self):
         self.assertIn("IDOR", flt.rule_categories("GET /rest/basket/123 HTTP/1.1\nHost: a\n\n"))
 
+    def test_idor_com_id_pequeno(self):
+        self.assertIn("IDOR", flt.rule_categories("GET /rest/basket/6 HTTP/1.1\nHost: a\n\n"))
+
+    def test_versao_http_nao_vira_idor(self):
+        self.assertNotIn("IDOR", flt.rule_categories("GET /api/v2/items HTTP/1.1\nHost: a\n\n"))
+
     def test_ssrf_por_parametro_url(self):
         cats = flt.rule_categories('POST /profile/image/url HTTP/1.1\nHost: a\n\n{"imageUrl": "http://x"}')
         self.assertIn("SSRF", cats)
@@ -83,6 +89,16 @@ class Validator(unittest.TestCase):
 
     def test_id_de_terceiro_recusado(self):
         self.assertIn("terceiro", self.v({"path": "/api/basket/1"}))
+
+    def test_id_seu_em_campo_de_outro_tipo_recusado(self):
+        # user_id 102 é seu, mas /products/102 pode ser produto de terceiro
+        self.assertIsNotNone(self.v({"path": "/api/products/102/reviews"}))
+        # basket 7 é seu, mas BasketItems/7 é outro tipo de recurso
+        self.assertIsNotNone(self.v({"path": "/api/BasketItems/7"}))
+
+    def test_id_seu_no_campo_certo_passa(self):
+        self.assertIsNone(self.v({"path": "/api/basket/6?user_id=102"}))
+        self.assertIsNone(self.v({"path": "/api/Users/102"}))
 
     def test_valor_original_so_vale_no_mesmo_campo(self):
         b = bloco(path="/api/items?page=1&basket=6")
